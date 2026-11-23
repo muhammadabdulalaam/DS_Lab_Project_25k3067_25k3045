@@ -112,6 +112,8 @@ void directPlay(string folder, string FileNamesArray[], int nfiles, ma_engine* e
 	cin>>songchoice;
 	getchar();//remov \n leftover from cin
 	if (songchoice<1||songchoice>nfiles){
+		cout<<"Song index invalid."<<endl;
+		std::this_thread::sleep_for(std::chrono::seconds(2));
 		return;
 	}
 	string filename= FileNamesArray[songchoice-1];
@@ -292,12 +294,16 @@ class Playlist{
 				curr->prev=NULL;
 				curr->next=NULL;
 				delete curr;
-			}if (curr==tail){
+			}else if (curr==tail){
 				tail= curr->prev;
 				curr->prev->next= curr->next;
 				curr->next->prev= curr->prev;
 				curr->prev=NULL;
 				curr->next=NULL;
+				delete curr;
+			}else{
+				curr->prev->next= curr->next;
+				curr->next->prev= curr->prev;
 				delete curr;
 			}
 			size--;
@@ -318,14 +324,21 @@ class Playlist{
 		}	
 		
 		void play(string folder,ma_engine* engine){
+			if (head==NULL){
+				cout<<"Playlist Empty."<<endl;
+				this_thread::sleep_for(chrono::seconds(2));
+				return;
+			}
 			PNode* curr=head;
 			char keypress='\0';
 			do{
-				bool auto_forward=true;
+				bool auto_forward=true;	
 				string filepath = folder +"/"+curr->songname; //make full path
 				ma_sound sound;
 			    ma_result result = ma_sound_init_from_file(engine, filepath.c_str(), 0, NULL, NULL, &sound);
 			    if (result != MA_SUCCESS) {
+			    	cout<<endl<<"ERROR: Song removed from folder. Please rebuild playlist."<<endl;
+			    	std::this_thread::sleep_for(std::chrono::seconds(2));
 			        return;
 			    }
 			    ma_sound_start(&sound);
@@ -351,7 +364,7 @@ class Playlist{
 						}else if(keypress==(char)27){
 							auto_forward=false;
 							break;
-						}else if(keypress==(char)0||keypress==(char)224){//since normal keys are between, must mean special key, so theres 2 bytes instead of 1
+						}else if(keypress==(char)0||keypress==(char)224){//since normal keys are between these 2 vals, must mean special key, so theres 2 bytes instead of 1
 							char spkey= _getch();//read 2ns byte
 							if (spkey==(char)75){//left arrow
 								curr=curr->prev;
@@ -377,6 +390,7 @@ Playlist PL;//GLOBAL PLAYLIST OBJECT
 void savePlaylist(){
 	ofstream PlaylistTxt("Playlist.txt");
 	if (PlaylistTxt.is_open()){
+		if (PL.head==NULL) return;
 		PNode* curr=PL.head;
 		while (curr!=PL.tail){
 			PlaylistTxt << curr->songname <<endl;
@@ -564,6 +578,9 @@ string searchAsUserTypes(){//return the number user presses to select that song
 		SATCount= 0;
 		SAT.searchDisplay(SAT.root, searchTerm);
 		cout<<endl;
+		if (SATCount==0){
+			cout<<endl<<"No Matching Results."<<endl;
+		}
 		for (int i=0; i<SATCount; i++){
 			cout<<i+1<<"- "<<SATTitles[i]<<endl;	
 		}
@@ -968,7 +985,8 @@ folder_initialization://label so if user changes music folder program can jump b
 		FileNamesArray[i]= mp3files[i];
 	}
 	//FOLDER INITIALIZING END (filenames extracted into array now we only use that
-	
+	//SORT FILENAMES
+	mergeSort(FileNamesArray, 0, nfiles - 1); // Merge sort will sort via filename
 	//INITIALIZE TRIE
 	SAT.deleteTrieSAT(SAT.root); 
 	SAT.root=new SATNode();
@@ -990,9 +1008,8 @@ folder_initialization://label so if user changes music folder program can jump b
 		cout<<"2. Playlist"<<endl;
 		cout<<"3. Change Music Folder"<<endl;
 		cout<<"4. Search and Play"<<endl;
-		cout<<"5. Sort By Name"<<endl;
-		cout<<"6. Playback History"<<endl;
-		cout<<"7. PlayBack Queue"<<endl;
+		cout<<"5. Playback History"<<endl;
+		cout<<"6. PlayBack Queue"<<endl;
 		cout<<"PRESS ESC TO EXIT"<<endl;
 		cout<<endl<<"Press the number key of your choice"<<endl;
 		choice= _getch();
@@ -1013,10 +1030,6 @@ folder_initialization://label so if user changes music folder program can jump b
 				playSearched(folder, &engine);
 				break;
 			case '5':
-				mergeSort(FileNamesArray, 0, nfiles - 1); // Merge sort will sort via filename
-				cout<<"Sorted"<<endl;
-				break;
-			case '6':
 				int historyChoice;
 				do {
 					clearScreen();
@@ -1053,7 +1066,7 @@ folder_initialization://label so if user changes music folder program can jump b
 
 				} while (historyChoice != 4);
 				break;
-			case '7':
+			case '6':
 				beginPlaybackQueue(folder, FileNamesArray, nfiles, &engine);
 				break;	
 		}
