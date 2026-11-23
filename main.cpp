@@ -21,9 +21,7 @@ using namespace std;
 
 
 
-/*NOTES VVVVVVV
-1.change all back options to esc to keep ui consistent
-*/
+
 
 // HISTORY STACK: 25K-3045 Rahim Nawab
 
